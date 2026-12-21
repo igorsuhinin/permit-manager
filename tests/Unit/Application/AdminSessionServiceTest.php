@@ -66,18 +66,22 @@ final class AdminSessionServiceTest extends TestCase
     public function testExistingSessionChecksExpiryAndCredentialChanges(
         bool $authenticated,
         int $remaining,
-        bool $matchingCredentials,
+        ?bool $matchingCredentials,
         bool $accepted,
     ): void {
         $time = new \DateTimeImmutable('2026-11-03T12:00:00Z');
-        $token = str_repeat('a', 64);
+        $token = bin2hex(random_bytes(32));
         $credentials = new AdminCredentials(username: 'admin', passwordHash: 'hash');
         $old = new AdminSession(
             token: $token,
             csrfToken: str_repeat('b', 64),
             authenticated: $authenticated,
             expiresAt: $time->getTimestamp() + $remaining,
-            credentialHash: $matchingCredentials ? $credentials->fingerprint() : null,
+            credentialHash: match ($matchingCredentials) {
+                true => $credentials->fingerprint(),
+                false => new AdminCredentials(username: 'admin', passwordHash: 'old')->fingerprint(),
+                null => null,
+            },
         );
         $store = $this->createMock(AdminSessionRepositoryInterface::class);
         $store->expects($this->once())->method('find')->with($token)->willReturn($old);
@@ -92,13 +96,14 @@ final class AdminSessionServiceTest extends TestCase
         }
     }
 
-    /** @return iterable<string, array{bool, int, bool, bool}> */
+    /** @return iterable<string, array{bool, int, ?bool, bool}> */
     public static function existingSessions(): iterable
     {
-        yield 'anonymous' => [false, 1, false, true];
+        yield 'anonymous' => [false, 1, null, true];
         yield 'authenticated' => [true, 1, true, true];
         yield 'exact expiry' => [true, 0, true, false];
         yield 'expired' => [true, -1, true, false];
+        yield 'missing fingerprint' => [true, 100, null, false];
         yield 'changed credentials' => [true, 100, false, false];
     }
 }

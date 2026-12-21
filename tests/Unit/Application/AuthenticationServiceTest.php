@@ -74,7 +74,7 @@ final class AuthenticationServiceTest extends TestCase
         );
         $result = $service->login(
             session: new AdminSession(
-                token: str_repeat('a', 64),
+                token: bin2hex(random_bytes(32)),
                 csrfToken: str_repeat('b', 64),
                 authenticated: false,
                 expiresAt: 0,

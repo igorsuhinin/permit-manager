@@ -9,6 +9,7 @@ use App\Domain\Permit\Validator\BlacklistEntryValidator;
 use App\Domain\Permit\Validator\PermitIdValidator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -18,9 +19,9 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(BlacklistEntryValidator::class)]
 final class BlacklistEntryValidatorTest extends TestCase
 {
+    #[DoesNotPerformAssertions]
     public function testBoundaryLengthsAndExactNonEmptyIdsAreAccepted(): void
     {
-        $this->expectNotToPerformAssertions();
         $validator = new BlacklistEntryValidator(new PermitIdValidator());
         $validator->validate(id: str_repeat('a', 255), reason: str_repeat('r', 2000));
         $validator->validate(id: ' 0 ', reason: '   ');

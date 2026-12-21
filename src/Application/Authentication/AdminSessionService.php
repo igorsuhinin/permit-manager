@@ -22,7 +22,10 @@ final readonly class AdminSessionService
             $session = $this->sessions->find($token);
             if (
                 null !== $session && $session->expiresAt > $now
-                && (!$session->authenticated || $session->credentialHash === $this->credentials->fingerprint())
+                && (!$session->authenticated || hash_equals(
+                    known_string: $this->credentials->fingerprint(),
+                    user_string: $session->credentialHash ?? '',
+                ))
             ) {
                 return $session;
             }

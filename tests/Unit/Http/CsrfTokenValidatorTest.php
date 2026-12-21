@@ -53,7 +53,7 @@ final class CsrfTokenValidatorTest extends TestCase
     private function session(): AdminSession
     {
         return new AdminSession(
-            token: 'session',
+            token: bin2hex(random_bytes(32)),
             csrfToken: 'token',
             authenticated: true,
             expiresAt: 1234,

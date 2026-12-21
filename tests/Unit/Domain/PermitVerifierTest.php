@@ -25,7 +25,7 @@ final class PermitVerifierTest extends TestCase
 {
     public function testLegacySignaturesRemainCompatible(): void
     {
-        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: str_repeat('h', 32));
+        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: random_bytes(32));
         $resident = new Permit(id: '26/1', term: '03.11.2026', plate: 'AB1234');
         $guest = new Permit(id: '26/2', term: '03.11.2026', guest: true, apartment: '48');
         self::assertSame('19337794d774e807fce07ff2b42320be', $signer->sign($resident));
@@ -39,7 +39,7 @@ final class PermitVerifierTest extends TestCase
 
     public function testGuestSignatureUsesApartmentInsteadOfPlate(): void
     {
-        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: str_repeat('h', 32));
+        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: random_bytes(32));
         $permit = new Permit(id: '26/1', term: '03.11.2026', plate: 'ignored', guest: true, apartment: '48');
         self::assertTrue($signer->matches(
             new Permit(id: '26/1', term: '03.11.2026', plate: 'different', guest: true, apartment: '48'),
@@ -59,7 +59,7 @@ final class PermitVerifierTest extends TestCase
         string $now,
         ?PermitFailureReason $reason,
     ): void {
-        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: str_repeat('h', 32));
+        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: random_bytes(32));
         $blacklist = $this->createMock(PermitBlacklistInterface::class);
         $blacklist->expects($this->once())->method('contains')->with($id)->willReturn('blocked' === $id);
         $verifier = new PermitVerifier($signer, $blacklist, new \DateTimeZone('Europe/Riga'));
@@ -119,7 +119,7 @@ final class PermitVerifierTest extends TestCase
     {
         $blacklist = self::createStub(PermitBlacklistInterface::class);
         $blacklist->method('contains')->willThrowException(new \RuntimeException('Blacklist lookup failed.'));
-        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: str_repeat('h', 32));
+        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: random_bytes(32));
         $verifier = new PermitVerifier($signer, $blacklist, new \DateTimeZone('Europe/Riga'));
         $permit = new Permit(id: '26/1', term: '03.11.2026', plate: 'AB1234');
         $this->expectException(\RuntimeException::class);

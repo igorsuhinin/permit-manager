@@ -9,8 +9,8 @@
     },
     "devDependencies": {
         "@axe-core/playwright": "4.14.1",
-        "@biomejs/biome": "2.6.9",
-        "@playwright/test": "1.65.1",
+        "@biomejs/biome": "2.6.11",
+        "@playwright/test": "1.66.1",
         "jsqr": "1.4.0",
         "pngjs": "7.0.0"
     }

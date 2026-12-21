@@ -35,12 +35,13 @@ final class GeneratePermitHandlerTest extends TestCase
 {
     private function handler(): GeneratePermitHandler
     {
-        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: str_repeat('h', 32));
+        $key = random_bytes(32);
+        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: $key);
         $connection = Database::create(false);
 
         $settings = new Settings(
             secret: 'test-secret',
-            hmacKey: str_repeat('h', 32),
+            hmacKey: $key,
             passwordHash: password_hash(password: 'password', algo: PASSWORD_BCRYPT, options: ['cost' => 4]),
             baseUrl: 'http://localhost:8080/',
         );
