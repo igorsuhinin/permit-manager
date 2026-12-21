@@ -12,7 +12,7 @@ branch and GitHub accepting/enabling its update jobs.
 | --- | --- | --- |
 | Composer in `/` | 06:00 | Separate runtime and development minor/patch groups; majors remain individual |
 | GitHub Actions | 07:00 | Minor/patch actions together; majors remain individual |
-| Docker in `/` and `/docker` | 07:00 | PHP, Composer, MySQL, and actionlint minor/patch updates; majors remain individual |
+| Docker in `/` and `/docker` | 07:00 | PHP patch updates only. Composer, MySQL, and actionlint minor/patch updates together |
 | npm and Docker in `/tests/Browser` | 08:00 | One `browser-tools` group for packages, lockfile, and Playwright image |
 
 These are reviewable proposals with no automatic merge or deployment. Version
@@ -25,8 +25,9 @@ PHP, Composer, MySQL, Playwright, and the actionlint/ShellCheck image have SHA-2
 digest pins. `docker/tools.Dockerfile` holds the CI-tool image reference, read
 directly by Make. The browser Dockerfile holds the sole Playwright image reference,
 also used by `make browser-lock`. Review related references together. Pins fix
-image inputs; apt and PECL installations still use upstream repositories at build
-time. They do not establish a fully reproducible or vulnerability-free image.
+image inputs. The development image also verifies checksums of the PCOV and
+Xdebug sources. Review the pinned sources with each PHP upgrade. Apt still uses
+upstream repositories at build time.
 
 ## Reviewing updates
 
@@ -73,11 +74,16 @@ merge-queue checks, manual dispatches, and weekly runs. All events have the same
 quality, mutation, and release requirements. There are no path filters or optional
 mutation runs that can turn partial verification into acceptance.
 
-The release job requires successful `quality` and `mutation` jobs. It builds the
+Pushes to `dependabot/**` branches are excluded because pull requests run the
+same checks. Pushes of tags still trigger verification and version tags still publish.
+The independent `audit` job checks all locked Composer packages, including development
+tools. An advisory blocks release while quality and mutation checks can still run.
+
+The release job requires successful `audit`, `quality`, and `mutation` jobs. It builds the
 archive and checks hosting layouts, recovery/rollback, browsers, QR codes, and
 print output before uploading `permit-manager-release`. Failed, cancelled, or
 skipped prerequisites block release. The final **`Required checks`** job runs
-after all three jobs, including failure/skip paths, and accepts only three
+after all four jobs, including failure/skip paths, and accepts only four
 `success` results. Missing/unknown results fail. Workflow cancellation may also
 stop that final job; it must never count as successful acceptance.
 

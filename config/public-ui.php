@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-/** @return array{messages: array<string, string>, parameters: array<string, string>} */
+use App\Infrastructure\Configuration\DeploymentPath;
+
+/* @return array{messages: array<string, string>, parameters: array<string, string>} */
 
 return (static function (): array {
     /** @var array<string, string> $messages */
@@ -16,12 +18,10 @@ return (static function (): array {
             '%basis%' => 'apstiprinātajiem noteikumiem',
         ],
     ];
-    $path = getenv('PUBLIC_UI_CONFIG');
-    $explicit = false !== $path && '' !== $path;
-    $path = $explicit ? $path : 'protected/public-ui.php';
-    $path = str_starts_with(haystack: $path, needle: '/') ? $path : __DIR__ . '/../' . $path;
+    $override = DeploymentPath::PublicUi->override();
+    $path = $override ?? dirname(__DIR__) . '/protected/public-ui.php';
     if (!is_file($path)) {
-        if ($explicit) {
+        if (null !== $override) {
             throw new RuntimeException('Public UI configuration file does not exist.');
         }
 

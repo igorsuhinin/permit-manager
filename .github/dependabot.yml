@@ -42,6 +42,7 @@ updates:
       time: "07:00"
     allow:
       - dependency-name: php
+        update-types: ["version-update:semver-patch"]
       - dependency-name: composer
       - dependency-name: mysql
       - dependency-name: rhysd/actionlint

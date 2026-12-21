@@ -4,11 +4,13 @@
 
 ## Hosting requirements
 
-Use PHP 8.5 with the extensions required by the lockfile, MySQL, and Apache with
+Use PHP 8.6 with the extensions required by the lockfile, MySQL, and Apache with
 `mod_rewrite` and `.htaccess` support. The local stack uses MySQL 8.4. Composer 2
 is needed to build releases or install from source; an uploaded release already
 includes production dependencies. Production needs neither Docker nor PCOV,
 PHPUnit, a queue worker, or a Composer executable.
+Select PHP 8.6 for both web requests and scheduled CLI commands. The Composer
+minimum remains PHP 8.5. CI and the release smoke suite run on 8.6.
 The Sentry SDK requires PHP cURL. Excimer is optional profiling tooling and is
 not required for error reporting/logs; profiling is disabled in this integration.
 
@@ -217,7 +219,7 @@ before running platform checks and migrations.
 
 ## HTTP smoke checks
 
-From a machine with PHP 8.5 and HTTP stream access, run:
+From a machine with PHP 8.6 and HTTP stream access, run:
 
 ```sh
 php bin/smoke-test.php https://example.com

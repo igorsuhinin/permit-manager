@@ -17,6 +17,15 @@ try {
     if (!str_starts_with(haystack: $applicationRoot, needle: '/')) {
         throw new RuntimeException('APP_ROOT must be an absolute application directory.');
     }
+    /**
+     * The operator selects an absolute local release directory, which may be a symlink.
+     *
+     * @psalm-taint-escape include
+     */
+    $applicationRoot = realpath($applicationRoot);
+    if (false === $applicationRoot || !is_dir($applicationRoot)) {
+        throw new RuntimeException('APP_ROOT must resolve to an existing application directory.');
+    }
     /** @psalm-suppress UnresolvableInclude Runtime-selected paths are exercised by integration tests. */
     require $applicationRoot . '/vendor/autoload.php';
     /**

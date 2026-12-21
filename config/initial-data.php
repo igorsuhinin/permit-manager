@@ -3,21 +3,20 @@
 declare(strict_types=1);
 
 use App\Application\Validator\InitialSettingsValidator;
+use App\Infrastructure\Configuration\DeploymentPath;
 use App\Infrastructure\Configuration\InitialSettingsFile;
 
 /** @var string $settingsPath */
 $settingsPath = require __DIR__ . '/initial-settings-path.php';
 $settings = new InitialSettingsFile($settingsPath)->load();
 new InitialSettingsValidator()->validate($settings);
-$path = getenv('INITIAL_BLACKLIST_CONFIG');
-$explicit = false !== $path && '' !== $path;
-$path = $explicit ? $path : 'protected/initial-blacklist.php';
-$path = str_starts_with(haystack: $path, needle: '/') ? $path : __DIR__ . '/../' . $path;
+$override = DeploymentPath::InitialBlacklist->override();
+$path = $override ?? dirname(__DIR__) . '/protected/initial-blacklist.php';
 $ids = [];
 if (is_file($path)) {
     /** @psalm-var mixed $ids */
     $ids = require $path;
-} elseif ($explicit) {
+} elseif (null !== $override) {
     throw new RuntimeException('Initial blacklist configuration file does not exist.');
 }
 if (!is_array($ids) || !array_is_list($ids)) {

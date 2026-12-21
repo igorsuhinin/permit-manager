@@ -2,6 +2,7 @@
 
 .DEFAULT_GOAL := help
 
+COMPOSER_IMAGE := $(shell awk '$$1 == "COPY" && $$2 ~ /^--from=composer:/ {sub(/^--from=/, "", $$2); print $$2; exit}' Dockerfile)
 CI_TOOLS_IMAGE := $(shell awk '$$1 == "FROM" {print $$2; exit}' docker/tools.Dockerfile)
 PLAYWRIGHT_IMAGE := $(shell awk '$$1 == "FROM" {print $$2; exit}' tests/Browser/Dockerfile)
 SECURITY_IMAGE := $(shell awk '$$1 == "FROM" {print $$2; exit}' docker/security.Dockerfile)
@@ -42,7 +43,7 @@ db: ## Open MySQL using the application user (prompts for password)
 config: ## Validate Compose configuration
 	docker compose config --quiet
 
-.PHONY: test coverage stan psalm cs-check cs-fix phpcs phpcbf audit check rector rector-fix infection lint-templates validate
+.PHONY: test coverage stan psalm cs-check cs-fix phpcs phpcbf audit audit-locked check rector rector-fix infection lint-templates validate
 
 test: ## Run unit and functional tests (optionally ARGS='--testsuite Unit')
 	$(MAKE) composer ARGS='test -- $(ARGS)'
@@ -99,7 +100,7 @@ secrets-history: ## Scan locally reachable Git history without fetching or uploa
 lint-shell: ## Check deployment shell scripts using ShellCheck
 	docker run --rm --entrypoint shellcheck -v "$(CURDIR)/bin:/scripts:ro" \
 		$(CI_TOOLS_IMAGE) /scripts/build-release.sh /scripts/test-release.sh /scripts/test-recovery.sh \
-		/scripts/test-browser.sh /scripts/check-ci-results.sh /scripts/build-source-review.sh
+		/scripts/test-browser.sh /scripts/check-ci-results.sh /scripts/build-source-review.sh /scripts/php-cs-fixer.sh
 
 .PHONY: test-browser demo browser-report demo-capture browser-lock browser-format
 
@@ -164,6 +165,11 @@ phpcs: ## Run PHP_CodeSniffer (PSR-12, strict PHP, and line length)
 
 phpcbf: ## Apply PHP_CodeSniffer automatic fixes (long lines need manual wrapping)
 	$(MAKE) composer ARGS='phpcbf'
+
+audit-locked: ## Check the entire lockfile independently of the PHP build and vendor directory
+	docker run --rm --user "$$(id -u):$$(id -g)" -e COMPOSER_HOME=/tmp/composer \
+		-v "$(CURDIR)/composer.json:/app/composer.json:ro" -v "$(CURDIR)/composer.lock:/app/composer.lock:ro" \
+		-w /app $(COMPOSER_IMAGE) composer --no-plugins --no-scripts audit --locked
 
 audit: ## Check Composer dependencies for security advisories
 	$(MAKE) composer ARGS='audit'

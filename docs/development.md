@@ -4,9 +4,9 @@
 
 ## PhpStorm debugging
 
-The Docker development image includes Xdebug 3.5.3 (PHP 8.5 compatible). Its modes
-are off by default; the separate production `runtime` target has no Xdebug.
-PCOV remains the coverage driver. Enable step debugging in your local `.env`:
+The PHP 8.6 development image builds Xdebug 3.6.0alpha1 and a PHP 8.6-compatible
+PCOV commit from checksum-pinned sources. The production `runtime` target contains
+neither extension. PCOV drives coverage. Xdebug modes are off by default. Enable step debugging in your local `.env`:
 
 ```dotenv
 XDEBUG_MODE=debug
@@ -318,7 +318,7 @@ Make targets. Most quality commands execute in the running PHP container.
 | `make release` | Build the production archive and SHA-256 checksum |
 | `make release-smoke` | Test the extracted archive, cPanel layout, and file rollback |
 | `make stan`                         | PHPStan level `max`, strict/deprecation/PHPUnit rules                  |
-| `make psalm` | Psalm level `1`, PHP 8.5 type and security analysis, without a baseline |
+| `make psalm` | Psalm level `1`, PHP 8.6 type and security analysis, without a baseline |
 | `make architecture` | Enforce layer dependencies and require assigned project classes |
 | `make lint-templates`               | Twig syntax for shared and active private templates                    |
 | `make cs-check`                     | PHP-CS-Fixer dry run and PHP_CodeSniffer rules |
@@ -327,9 +327,15 @@ Make targets. Most quality commands execute in the running PHP container.
 | `make phpcbf` | Apply PHP_CodeSniffer automatic fixes alone |
 | `make rector`                       | Preview configured PHP upgrade refactorings                            |
 | `make rector-fix`                   | Apply those refactorings                                               |
-| `make audit`                        | Composer dependency security advisory check                            |
+| `make audit` | Check installed Composer dependencies for security advisories |
+| `make audit-locked` | Audit the entire lockfile independently of the PHP build |
 | `make infection`                    | Domain/application mutation testing                                    |
 | `make check` | Standard checks with coverage; excludes MySQL tests, workflow linting, mutation testing, and fixes |
+
+The locked PHP-CS-Fixer supports PHP syntax through 8.5. Its launcher in
+`bin/php-cs-fixer.sh` uses a separate PHP 8.5 CLI in the development image.
+The server, Composer, PHP_CodeSniffer, static analysis, and tests run on PHP 8.6.
+Keep the source compatible with the Composer minimum of 8.5.
 
 PHP-CS-Fixer applies PER-CS 3.0 and Symfony formatting, strict comparisons and
 assertions, sorted imports, and unused-import checks. Its PHPUnit method-call
@@ -378,7 +384,7 @@ Both `make check` and Composer's `check` script run it, so CI uses the same gate
 For a focused scan, use `make psalm ARGS='src/Http'`; run the full check before
 committing. Keep `XDEBUG_MODE=off` for analysis and coverage runs.
 
-[psalm.xml](../psalm.xml) uses the strictest error level, targets PHP 8.5, and
+[psalm.xml](../psalm.xml) uses the strictest error level, targets PHP 8.6, and
 includes application code, entry points, configuration, migrations, tools, and
 tests. Psalm's bundled integration detects PHPUnit and Symfony. There is no
 error baseline or blanket issue suppression. Runtime-selected deployment/fixture
@@ -505,12 +511,14 @@ Test warnings and deprecations still fail the suite.
 
 [.github/workflows/quality.yaml](../.github/workflows/quality.yaml) runs on pushes,
 pull requests, merge-queue checks, manual dispatch, and Mondays at 04:23 UTC.
-The quality job validates the workflow with actionlint, installs locked dependencies in the existing Docker
-image, runs `make check`, checks locked browser tooling, and runs the separate
-MySQL integration suite. Another job runs `make infection` on every supported event.
-Either job fails when its checks fail; no gate uses `continue-on-error`.
+Dependabot branch pushes are excluded to avoid running twice for each PR.
+An independent `make audit-locked` job checks the entire Composer lockfile with
+the pinned Composer image. The quality job runs actionlint and the other
+`make check` targets as individual steps, checks locked browser tooling and runs
+the separate MySQL integration suite. A third job runs `make infection`.
+All three jobs are mandatory.
 
-A release job requires successful quality and mutation jobs. It checks deployment
+A release job requires successful audit, quality and mutation jobs. It checks deployment
 shell scripts, builds the production-only archive, tests Apache deployment layouts and
 rollback, and uploads the archive and checksum as `permit-manager-release` for
 14 days. It installs dependencies only in a staging directory and does not deploy
@@ -527,7 +535,7 @@ The workflow needs no configured repository secrets or production configuration.
 Test fixtures supply initialization values; there is no server deployment step
 and no production service dependency.
 
-The Quality run summary shows the measured PHP line coverage after `make check`
+The Quality run summary shows the measured PHP line coverage after `make coverage`
 passes. The README badges show the required minimums for line coverage and mutation
 score. Coverage HTML/Clover and MySQL JUnit results are uploaded as `quality-reports`;
 Infection reports are uploaded as `mutation-reports`. Available reports are
@@ -535,7 +543,7 @@ uploaded after failures too and retained for 14 days. The upload paths select
 only reports, not application logs, private files, or environment configuration.
 Each job cleans up its development containers; the MySQL command manages its own
 isolated containers. The final `Required checks` job accepts only success from
-quality, mutation, and release; failure, cancellation, skipping, or missing results
+audit, quality, mutation, and release. Failure, cancellation, skipping, or missing results
 block acceptance. Configure that check in the repository's branch rules; see
 [dependency maintenance and owner setup](dependencies.md).
 
@@ -543,6 +551,7 @@ Run the same checks locally:
 
 ```sh
 make lint-ci
+make audit-locked
 make check
 make browser-check
 make test-mysql

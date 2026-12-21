@@ -46,14 +46,21 @@ final class WorkflowTest extends TestCase
         $events = array_keys($workflow['on']);
         sort($events);
         self::assertSame(['merge_group', 'pull_request', 'push', 'schedule', 'workflow_dispatch'], $events);
-        self::assertNull($workflow['on']['push']);
+        self::assertSame([
+            'branches-ignore' => ['dependabot/**'],
+            'tags' => ['**'],
+        ], $workflow['on']['push']);
         self::assertNull($workflow['on']['pull_request']);
         $jobs = $workflow['jobs'];
+        self::assertArrayNotHasKey('if', $jobs['audit']);
+        self::assertArrayNotHasKey('needs', $jobs['audit']);
+        self::assertArrayNotHasKey('needs', $jobs['quality']);
+        self::assertArrayNotHasKey('needs', $jobs['mutation']);
         self::assertArrayNotHasKey('if', $jobs['quality']);
         self::assertArrayNotHasKey('if', $jobs['mutation']);
         self::assertArrayNotHasKey('if', $jobs['release']);
-        self::assertSame(['quality', 'mutation'], $jobs['release']['needs'] ?? null);
-        self::assertSame(['quality', 'mutation', 'release'], $jobs['required']['needs'] ?? null);
+        self::assertSame(['audit', 'quality', 'mutation'], $jobs['release']['needs'] ?? null);
+        self::assertSame(['audit', 'quality', 'mutation', 'release'], $jobs['required']['needs'] ?? null);
         self::assertSame('${{ always() }}', $jobs['required']['if'] ?? null);
         self::assertSame('Required checks', $jobs['required']['name']);
         self::assertSame(['contents' => 'read'], $workflow['permissions']);
@@ -77,6 +84,7 @@ final class WorkflowTest extends TestCase
         self::assertNotNull($gate);
         self::assertSame('bash bin/check-ci-results.sh', $gate['run']);
         self::assertSame([
+            'CI_AUDIT_RESULT' => '${{ needs.audit.result }}',
             'CI_QUALITY_RESULT' => '${{ needs.quality.result }}',
             'CI_MUTATION_RESULT' => '${{ needs.mutation.result }}',
             'CI_RELEASE_RESULT' => '${{ needs.release.result }}',
@@ -86,7 +94,15 @@ final class WorkflowTest extends TestCase
     public function testReleaseUploadFollowsAllRequiredVerificationSteps(): void
     {
         $jobs = $this->workflow()['jobs'];
-        self::assertContains('make check', array_column($jobs['quality']['steps'], 'run'));
+        self::assertContains('make audit-locked', array_column($jobs['audit']['steps'], 'run'));
+        $makefile = file_get_contents(__DIR__ . '/../../Makefile');
+        self::assertIsString($makefile);
+        self::assertSame(1, preg_match(pattern: '/^check: (.+?) ##/m', subject: $makefile, matches: $targets));
+        foreach (explode(' ', $targets[1]) as $target) {
+            if ('audit' !== $target) {
+                self::assertContains('make ' . $target, array_column($jobs['quality']['steps'], 'run'));
+            }
+        }
         self::assertContains('make browser-check', array_column($jobs['quality']['steps'], 'run'));
         self::assertContains('make test-mysql', array_column($jobs['quality']['steps'], 'run'));
         self::assertContains('make infection', array_column($jobs['mutation']['steps'], 'run'));
@@ -109,6 +125,19 @@ final class WorkflowTest extends TestCase
             }
             self::assertCount(1, $positions);
             self::assertLessThan($uploadPosition, $positions[0]);
+        }
+    }
+
+    public function testReportsDependOnTheStepThatProducesThem(): void
+    {
+        $jobs = $this->workflow()['jobs'];
+        foreach (['quality' => 'coverage', 'mutation' => 'infection', 'release' => 'browser'] as $job => $id) {
+            $steps = $jobs[$job]['steps'];
+            self::assertContains($id, array_column($steps, 'id'));
+            self::assertContains(
+                '${{ !cancelled() && steps.' . $id . ".outcome != 'skipped' }}",
+                array_column($steps, 'if'),
+            );
         }
     }
 
@@ -139,6 +168,7 @@ final class WorkflowTest extends TestCase
         /** @var array{
          *     version: int, multi-ecosystem-groups: array<string, array{schedule: array{interval: string}}>,
          *     updates: list<array{package-ecosystem: string, directory?: string, directories?: list<string>,
+         *         allow?: list<array<string, mixed>>,
          *         multi-ecosystem-group?: string, patterns?: list<string>, schedule?: array{interval: string}}>
          * } $config
          */
@@ -148,6 +178,12 @@ final class WorkflowTest extends TestCase
         $browser = [];
         foreach ($config['updates'] as $update) {
             $ecosystem = $update['package-ecosystem'];
+            if ('docker' === $ecosystem && isset($update['directories'])) {
+                self::assertContains([
+                    'dependency-name' => 'php',
+                    'update-types' => ['version-update:semver-patch'],
+                ], $update['allow'] ?? []);
+            }
             foreach ($update['directories'] ?? [$update['directory'] ?? ''] as $directory) {
                 $coverage[] = $ecosystem . ':' . $directory;
                 if ('/tests/Browser' === $directory) {
@@ -169,13 +205,15 @@ final class WorkflowTest extends TestCase
 
     #[DataProvider('jobResults')]
     public function testActualRequiredCheckScriptRejectsEveryIncompleteJob(
+        string $audit,
         string $quality,
         string $mutation,
         string $release,
         bool $success,
     ): void {
         $results = [
-            'CI_QUALITY_RESULT' => $quality, 'CI_MUTATION_RESULT' => $mutation, 'CI_RELEASE_RESULT' => $release,
+            'CI_AUDIT_RESULT' => $audit, 'CI_QUALITY_RESULT' => $quality,
+            'CI_MUTATION_RESULT' => $mutation, 'CI_RELEASE_RESULT' => $release,
         ];
         $process = proc_open(
             command: ['/bin/bash', __DIR__ . '/../../bin/check-ci-results.sh'],
@@ -201,21 +239,22 @@ final class WorkflowTest extends TestCase
         }
     }
 
-    /** @return iterable<string, array{string, string, string, bool}> */
+    /** @return iterable<string, array{string, string, string, string, bool}> */
     public static function jobResults(): iterable
     {
         $results = ['success', 'failure', 'cancelled', 'skipped'];
-        foreach ($results as $quality) {
-            foreach ($results as $mutation) {
-                foreach ($results as $release) {
-                    yield $quality . '/' . $mutation . '/' . $release => [
-                        $quality, $mutation, $release,
-                        ['success', 'success', 'success'] === [$quality, $mutation, $release],
-                    ];
+        foreach ($results as $audit) {
+            foreach ($results as $quality) {
+                foreach ($results as $mutation) {
+                    foreach ($results as $release) {
+                        $jobs = [$audit, $quality, $mutation, $release];
+                        yield implode('/', $jobs) => [...$jobs, ['success', 'success', 'success', 'success'] === $jobs];
+                    }
                 }
             }
         }
-        yield 'missing result' => ['success', '', 'success', false];
-        yield 'unknown result' => ['success', 'unexpected', 'success', false];
+        yield 'missing audit' => ['', 'success', 'success', 'success', false];
+        yield 'missing result' => ['success', 'success', '', 'success', false];
+        yield 'unknown result' => ['success', 'success', 'unexpected', 'success', false];
     }
 }

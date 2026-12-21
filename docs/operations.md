@@ -12,7 +12,7 @@ php bin/console.php app:doctor --no-interaction
 ```
 
 For local development, `make doctor` invokes it inside Docker. On cPanel, use the
-provider's PHP 8.5 CLI executable and an absolute path to `bin/console.php`.
+provider's PHP 8.6 CLI executable and an absolute path to `bin/console.php`.
 Composer and development dependencies are not required in an uploaded release.
 Like the other CLI tools, this command does not load `.env` automatically.
 It validates stored runtime settings, so the private initial settings file is not
@@ -114,7 +114,7 @@ not continue beyond its configured batch budget.
 
 ## cPanel cron
 
-Use the provider's PHP 8.5 CLI binary and absolute paths. CLI PHP must receive the
+Use the provider's PHP 8.6 CLI binary and absolute paths. CLI PHP must receive the
 same database configuration as web PHP. This application does not automatically
 load `.env`; configure the host environment or private PHP configuration.
 

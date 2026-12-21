@@ -2,6 +2,8 @@ name: Quality
 
 on:
   push:
+    branches-ignore: ['dependabot/**']
+    tags: ['**']
   pull_request:
   merge_group:
     types: [checks_requested]
@@ -17,6 +19,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  audit:
+    name: Composer security audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Audit locked runtime and development dependencies
+        run: make audit-locked
+
   quality:
     name: Quality checks and MySQL
     runs-on: ubuntu-24.04
@@ -31,20 +44,37 @@ jobs:
         run: make up
       - name: Install locked dependencies
         run: make composer ARGS='install --no-interaction --prefer-dist --no-progress'
-      - name: Run standard quality gates
-        run: make check
+      - name: Validate Composer manifest and lockfile
+        run: make validate
+      - name: Verify frontend assets
+        run: make assets-check
+      - name: Run PHP tests and enforce coverage
+        id: coverage
+        run: make coverage
       - name: Summarize PHP line coverage
         run: |
           {
             printf '### PHP line coverage\n\n'
             docker compose exec -T php php bin/check-coverage.php
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Run PHPStan
+        run: make stan
+      - name: Run Psalm
+        run: make psalm
+      - name: Check architecture
+        run: make architecture
+      - name: Lint Twig templates
+        run: make lint-templates
+      - name: Check PHP style
+        run: make cs-check
+      - name: Check Rector suggestions
+        run: make rector
       - name: Check locked browser tooling
         run: make browser-check
       - name: Run isolated MySQL integration tests
         run: make test-mysql
       - name: Upload coverage and MySQL results
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.coverage.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: quality-reports
@@ -72,9 +102,10 @@ jobs:
       - name: Install locked dependencies
         run: make composer ARGS='install --no-interaction --prefer-dist --no-progress'
       - name: Run mutation gates
+        id: infection
         run: make infection
       - name: Upload mutation reports
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.infection.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutation-reports
@@ -90,7 +121,7 @@ jobs:
 
   release:
     name: Production release
-    needs: [quality, mutation]
+    needs: [audit, quality, mutation]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -106,9 +137,10 @@ jobs:
       - name: Test deployment layouts and rollback
         run: make release-smoke
       - name: Test browser workflows and printed QR codes
+        id: browser
         run: make test-browser
       - name: Upload browser evidence
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.browser.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-evidence
@@ -131,7 +163,7 @@ jobs:
 
   required:
     name: Required checks
-    needs: [quality, mutation, release]
+    needs: [audit, quality, mutation, release]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -141,6 +173,7 @@ jobs:
           persist-credentials: false
       - name: Require every verification job to succeed
         env:
+          CI_AUDIT_RESULT: ${{ needs.audit.result }}
           CI_QUALITY_RESULT: ${{ needs.quality.result }}
           CI_MUTATION_RESULT: ${{ needs.mutation.result }}
           CI_RELEASE_RESULT: ${{ needs.release.result }}

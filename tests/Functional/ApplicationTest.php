@@ -407,8 +407,10 @@ final class ApplicationTest extends TestCase
         self::assertNotEmpty($svg);
         $document = new \DOMDocument();
         self::assertTrue($document->loadXML($svg));
-        self::assertSame('http://www.w3.org/2000/svg', $document->documentElement?->namespaceURI);
-        self::assertSame('crispEdges', $document->documentElement->getAttribute('shape-rendering'));
+        $root = $document->documentElement;
+        self::assertNotNull($root);
+        self::assertSame('http://www.w3.org/2000/svg', $root->namespaceURI);
+        self::assertSame('crispEdges', $root->getAttribute('shape-rendering'));
         self::assertSame(0, $document->getElementsByTagName('image')->length);
         self::assertSame(1, $document->getElementsByTagName('path')->length);
         self::assertSame(1, preg_match(pattern: '/alt="([^"]+)"/', subject: $html, matches: $match));

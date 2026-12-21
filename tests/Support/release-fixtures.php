@@ -66,7 +66,7 @@ if (in_array('--startup-error', $arguments, true) || in_array('--wrong-root', $a
     throw new RuntimeException('The expected safe failure response was not received.');
 }
 if (
-    InstalledVersions::isInstalled('phpunit/phpunit') || extension_loaded('pcov')
+    InstalledVersions::isInstalled('phpunit/phpunit') || extension_loaded('pcov') || extension_loaded('xdebug')
     || is_dir('tests') || is_file('bin/reset-db.php') || is_file('IMPROVEMENT_PLAN.md') || is_file('.env')
 ) {
     throw new RuntimeException('The release contains development tooling or private files.');
