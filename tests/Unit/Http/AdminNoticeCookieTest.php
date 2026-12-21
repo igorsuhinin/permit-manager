@@ -32,14 +32,14 @@ final class AdminNoticeCookieTest extends TestCase
         );
     }
 
-    private function request(bool $authenticated = true, string $token = 'test-session'): ServerRequestInterface
+    private function request(bool $authenticated = true, ?string $token = null): ServerRequestInterface
     {
         return new ServerRequestFactory()->createServerRequest(
             method: 'GET',
             uri: 'https://example.com/admin/blacklist',
         )
             ->withAttribute(AdminSession::class, new AdminSession(
-                token: $token,
+                token: $token ?? bin2hex(random_bytes(32)),
                 csrfToken: 'test-csrf',
                 authenticated: $authenticated,
                 expiresAt: 1794399000,
@@ -49,7 +49,8 @@ final class AdminNoticeCookieTest extends TestCase
 
     public function testSignedNoticeSurvivesRedirectAndIsBoundToTheAuthenticatedSession(): void
     {
-        $request = $this->request();
+        $token = bin2hex(random_bytes(32));
+        $request = $this->request(token: $token);
         $response = $this->cookies()->write($request, new Response(), AdminNotice::BlacklistAdded);
         $header = $response->getHeaderLine('Set-Cookie');
         self::assertStringContainsString('; Path=/admin; Max-Age=60; HttpOnly; SameSite=Strict; Secure', $header);
@@ -59,10 +60,10 @@ final class AdminNoticeCookieTest extends TestCase
         self::assertSame(AdminNotice::BlacklistAdded, $this->cookies(59)->read($request));
         self::assertNull($this->cookies(60)->read($request));
         self::assertNull($this->cookies()->read(
-            $this->request(token: 'another-session')->withCookieParams($request->getCookieParams()),
+            $this->request()->withCookieParams($request->getCookieParams()),
         ));
         self::assertNull($this->cookies()->read(
-            $this->request(false)->withCookieParams($request->getCookieParams()),
+            $this->request(authenticated: false, token: $token)->withCookieParams($request->getCookieParams()),
         ));
         self::assertNull($this->cookies()->read($request->withCookieParams([
             AdminNoticeCookie::COOKIE => str_replace(
@@ -81,8 +82,9 @@ final class AdminNoticeCookieTest extends TestCase
     {
         self::assertNull($this->cookies()->read($this->request()));
         $payload = 'notice.unknown|1794398460';
-        $signature = hash_hmac(algo: 'sha256', data: $payload, key: 'test-session');
-        self::assertNull($this->cookies()->read($this->request()->withCookieParams([
+        $token = bin2hex(random_bytes(32));
+        $signature = hash_hmac(algo: 'sha256', data: $payload, key: $token);
+        self::assertNull($this->cookies()->read($this->request(token: $token)->withCookieParams([
             AdminNoticeCookie::COOKIE => $payload . '|' . $signature,
         ])));
         $request = $this->request()->withUri($this->request()->getUri()->withScheme('http'));

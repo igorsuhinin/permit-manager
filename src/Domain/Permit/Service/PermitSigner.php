@@ -32,7 +32,19 @@ final readonly class PermitSigner
     private function signLegacy(Permit $permit): string
     {
         return md5(($permit->guest ? $permit->apartment : $permit->plate)
-            . $permit->id . $permit->term . $this->legacySecret . ($permit->guest ? 'guest' : ''));
+            . $permit->id . $permit->term . $this->legacySecret . self::legacySuffix($permit->guest));
+    }
+
+    /**
+     * Public v1 format marker, independent of the configured signing secret.
+     *
+     * @return 'guest'|''
+     *
+     * @psalm-taint-escape hardcoded_secret
+     */
+    private static function legacySuffix(bool $guest): string
+    {
+        return $guest ? 'guest' : '';
     }
 
     private function canonicalPayload(Permit $permit): string

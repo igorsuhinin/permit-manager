@@ -79,7 +79,7 @@ final class ListHandlersTest extends TestCase
         $service = new ListPermitsHandler(
             permits: $permits,
             blacklist: $blacklist,
-            settings: new Settings(hmacKey: str_repeat('h', 32), secret: 'secret', passwordHash: 'hash'),
+            settings: new Settings(hmacKey: random_bytes(32), secret: 'secret', passwordHash: 'hash'),
             clock: new FrozenClock($time),
         );
         $page = $service->handle(new ListPermitsQuery('search', 2));

@@ -200,7 +200,7 @@ final class PersistenceTest extends TestCase
     {
         $sessions = new AdminSessionRepository($this->connection);
         $session = new AdminSession(
-            token: 'synthetic-token',
+            token: bin2hex(random_bytes(32)),
             csrfToken: str_repeat('a', 64),
             authenticated: true,
             expiresAt: 9999999999,

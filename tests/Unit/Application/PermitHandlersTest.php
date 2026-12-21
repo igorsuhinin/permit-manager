@@ -37,6 +37,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Tests\Support\FrozenClock;
 use Tests\Support\ImmediateTransaction;
+use Tests\Support\PermitTestKey;
 
 #[Small]
 #[UsesClass(AdminAudit::class)]
@@ -69,7 +70,7 @@ final class PermitHandlersTest extends TestCase
     ): GeneratePermitHandler {
         $settings = new Settings(
             secret: 'test-secret',
-            hmacKey: str_repeat('h', 32),
+            hmacKey: PermitTestKey::vector(),
             passwordHash: 'unused',
             baseUrl: 'https://example.com',
         );
@@ -78,20 +79,21 @@ final class PermitHandlersTest extends TestCase
             validator: new PermitIssuanceValidator(new PermitIdValidator(), new \DateTimeZone('Europe/Riga')),
             permits: $store,
             printing: new PrintablePermitFactory(
-                new PermitSigner(legacySecret: 'test-secret', hmacKey: str_repeat('h', 32)),
+                new PermitSigner(legacySecret: 'test-secret', hmacKey: $settings->hmacKey),
                 $qr,
                 $settings,
             ),
-            clock: new FrozenClock(new \DateTimeImmutable('2026-11-03T12:00:00+02:00')),
             audit: $this->audit(),
             transactions: new ImmediateTransaction(),
+            clock: new FrozenClock(new \DateTimeImmutable('2026-11-03T12:00:00+02:00')),
             logger: $logger,
         );
     }
 
     private function reprintHandler(PermitLookupInterface $store, QrCodeGeneratorInterface $qr): ReprintPermitHandler
     {
-        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: str_repeat('h', 32));
+        $key = random_bytes(32);
+        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: $key);
         $blacklist = self::createStub(PermitBlacklistInterface::class);
         $blacklist->method('contains')->willReturn(false);
 
@@ -104,7 +106,7 @@ final class PermitHandlersTest extends TestCase
                 $qr,
                 new Settings(
                     secret: 'test-secret',
-                    hmacKey: str_repeat('h', 32),
+                    hmacKey: $key,
                     passwordHash: 'unused',
                     baseUrl: 'https://example.com',
                 ),
@@ -193,7 +195,7 @@ final class PermitHandlersTest extends TestCase
     {
         $blacklist = $this->createMock(PermitBlacklistInterface::class);
         $blacklist->expects($this->once())->method('contains')->with('DEMO-1')->willReturn(false);
-        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: str_repeat('h', 32));
+        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: random_bytes(32));
         $handler = new VerifyPermitHandler(
             new PermitVerifier($signer, $blacklist, new \DateTimeZone('Europe/Riga')),
             new FrozenClock(new \DateTimeImmutable('2026-11-03T12:00:00+02:00')),

@@ -98,8 +98,13 @@ scrubber also removes variables/source details independently of that PHP setting
 Tracing and profiling are disabled in this logging integration. Excimer is needed
 for profiling, **not** error reporting or logs, and is not a hosting requirement
 for this application. Enabling profiling later requires a separate reviewed
-performance instrumentation and data policy. The SDK's deprecated `enable_logs`
-switch is not used; its current Monolog Logs handler enables the supported path.
+performance instrumentation and data policy.
+
+The Sentry 5 integration uses the Monolog Logs handler directly. Its
+`data_collection` settings disable automatic collection of user data, HTTP
+headers and bodies, cookies, query parameters, database queries, queue data,
+AI inputs and outputs, stack variables, and source lines. The integration
+drops metrics before sending and disables SDK client reports.
 
 See the official [PHP Logs](https://docs.sentry.io/platforms/php/logs/),
 [Monolog integration](https://docs.sentry.io/platforms/php/integrations/monolog/),
@@ -110,8 +115,9 @@ for SDK behavior and deployment options.
 
 Unit/functional tests verify header/log/event correlation, forged IDs, request
 reuse and escaping failures, startup handling, sensitive-payload removal, disabled
-or malformed DSNs, and remote transport failures. Enabled-Sentry tests use an
-in-memory transport and inspect serialized envelopes. Both PHPUnit suites force
+or malformed DSNs, and remote transport failures. Enabled-Sentry tests inspect
+events in memory and capture serialized envelopes with a recording HTTP client.
+Both PHPUnit suites force
 the environment DSN empty; disposable release/browser environments do not inherit
 a private development DSN. Automated checks do not send test events to a live project.
 

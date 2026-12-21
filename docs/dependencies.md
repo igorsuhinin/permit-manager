@@ -50,6 +50,11 @@ an explicit SHA-256 digest. Validation runs during image construction and before
 browser tests. Docker verifies the referenced digest on pull; browser launch/tests
 check compatibility with its contents.
 
+When upgrading `@biomejs/biome` in [package.json](../tests/Browser/package.json),
+update the version in the `$schema` URL in [biome.json](../tests/Browser/biome.json)
+to match. Run `make browser-lock` to refresh the lockfile, then `make browser-check`
+to verify the configuration with the updated tool.
+
 Grouping does not guarantee simultaneous upstream releases or compatibility.
 When a grouped or security PR fails this check, select a compatible published
 package/image pair, review its digest, run `make browser-lock`, then rebuild with

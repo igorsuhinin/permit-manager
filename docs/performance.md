@@ -92,7 +92,7 @@ and [Twig environment options](https://twig.symfony.com/doc/3.x/api.html).
 ## Runtime dependency audit
 
 Production installs the locked Composer `require` graph with `--no-dev`. The
-archive currently contains 45 runtime packages and no PHP development tools,
+archive currently contains 43 runtime packages and no PHP development tools,
 PCOV, Node/npm tooling, tests, caches, or benchmark endpoints. The shared-hosting
 runtime needs Apache, PHP 8.6, MySQL, and the extensions checked by Composer's
 generated platform check; no Composer executable is needed after packaging.

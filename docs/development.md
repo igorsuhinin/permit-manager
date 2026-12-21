@@ -398,6 +398,19 @@ cannot be resolved statically; release and functional tests exercise them.
 Individual `WeakHash` annotations cover the legacy signer and dynamic synthetic
 fixtures that must reproduce the original MD5 signature. New permits use
 HMAC-SHA-256.
+
+Use `random_bytes()` for test signing keys and session tokens unless a test
+must reproduce a known signature. Two `@psalm-taint-escape hardcoded_secret`
+annotations identify public values that Psalm would otherwise treat as secrets.
+`PermitSigner::legacySuffix()` returns the public `guest` marker or an empty
+string. `PermitTestKey::vector()` supplies the fixed test key for known signature
+and URL expectations. Keep these annotations off configured signing keys.
+
+`AdminSessionService` uses `hash_equals()` for timing-safe comparisons of
+credential fingerprints. The recovery test uses the same function to compare
+the restored state with the saved JSON snapshot of database and private file
+hashes.
+
 Unused suppression annotations fail analysis. CLI file inputs resolve to local
 paths, and the smoke-test origin is explicitly selected by its operator. The
 corresponding taint annotations describe these trust boundaries; web input is

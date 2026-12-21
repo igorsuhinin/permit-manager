@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\PermitTestKey;
 
 #[Small]
 #[CoversClass(PermitSigner::class)]
@@ -21,7 +22,7 @@ final class PermitSignerTest extends TestCase
     #[DataProvider('hmacVectors')]
     public function testHmacMatchesIndependentCanonicalPayloadVectors(Permit $permit, string $expected): void
     {
-        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: str_repeat('h', 32));
+        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: PermitTestKey::vector());
         self::assertSame($expected, $signer->sign($permit));
         self::assertTrue($signer->matches($permit, $expected));
         self::assertFalse($signer->matches($permit, str_repeat('0', 64)));
@@ -55,7 +56,7 @@ final class PermitSignerTest extends TestCase
 
     public function testFieldBoundariesAndPermitTypeCannotBeSubstituted(): void
     {
-        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: str_repeat('h', 32));
+        $signer = new PermitSigner(legacySecret: 'test-secret', hmacKey: random_bytes(32));
         $legacy = new Permit(id: '23', term: '31.12.2099', plate: '1');
         $other = new Permit(id: '3', term: '31.12.2099', plate: '12');
         self::assertSame($signer->sign($legacy), $signer->sign($other));
@@ -103,9 +104,10 @@ final class PermitSignerTest extends TestCase
 
     public function testEachProtocolUsesOnlyItsOwnKey(): void
     {
-        $original = new PermitSigner(legacySecret: 'legacy', hmacKey: str_repeat('h', 32));
-        $newLegacy = new PermitSigner(legacySecret: 'changed', hmacKey: str_repeat('h', 32));
-        $newHmac = new PermitSigner(legacySecret: 'legacy', hmacKey: str_repeat('k', 32));
+        $key = random_bytes(32);
+        $original = new PermitSigner(legacySecret: 'legacy', hmacKey: $key);
+        $newLegacy = new PermitSigner(legacySecret: 'changed', hmacKey: $key);
+        $newHmac = new PermitSigner(legacySecret: 'legacy', hmacKey: random_bytes(32));
         $legacy = new Permit(id: '1', term: '31.12.2099', plate: 'TEST');
         $modern = new Permit(
             id: '1',

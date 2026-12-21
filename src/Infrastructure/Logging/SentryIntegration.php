@@ -26,9 +26,23 @@ final readonly class SentryIntegration
             Dsn::createFromString($options['dsn']);
             $client = ClientBuilder::create(array_replace($options, [
                 'default_integrations' => false,
-                'send_default_pii' => false,
+                'data_collection' => [
+                    'user_info' => false,
+                    'cookies' => ['mode' => 'off'],
+                    'http_headers' => ['mode' => 'off'],
+                    'http_bodies' => [],
+                    'url_query_params' => ['mode' => 'off'],
+                    'gen_ai' => ['inputs' => false, 'outputs' => false],
+                    'database_query_data' => false,
+                    'queues' => false,
+                    'stack_frame_variables' => false,
+                    'frame_context_lines' => 0,
+                ],
                 'attach_stacktrace' => false,
-                'context_lines' => 0,
+                'max_request_body_size' => 'never',
+                'max_value_length' => 1024,
+                'send_client_reports' => false,
+                'before_send_metric' => static fn(): null => null,
                 'max_breadcrumbs' => 0,
                 'server_name' => '',
                 'traces_sample_rate' => 0.0,
@@ -39,9 +53,8 @@ final readonly class SentryIntegration
                 'before_send' => $this->privacy->event(...),
                 'before_send_log' => $this->privacy->log(...),
             ]))->getClient();
-            $hub = SentrySdk::init();
-            $hub->bindClient($client);
-            $logger->pushHandler(new SentryHandler($hub));
+            SentrySdk::init($client);
+            $logger->pushHandler(new SentryHandler());
         } catch (\Throwable $exception) {
             error_log('Sentry could not be configured; error_type=' . $exception::class);
         }
@@ -54,13 +67,8 @@ final readonly class SentryIntegration
         if (!class_exists(SentrySdk::class, false)) {
             return;
         }
-        $client = SentrySdk::getCurrentHub()->getClient();
-        if (null === $client) {
-            return;
-        }
         try {
-            \Sentry\logger()->flush();
-            $client->flush(2);
+            SentrySdk::flush(2);
         } catch (\Throwable $exception) {
             error_log('Sentry flush failed; error_type=' . $exception::class);
         }

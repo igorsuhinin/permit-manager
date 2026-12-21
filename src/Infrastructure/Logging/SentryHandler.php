@@ -8,14 +8,13 @@ use Monolog\Handler\WhatFailureGroupHandler;
 use Monolog\Level;
 use Sentry\Monolog\ExceptionToSentryIssueHandler;
 use Sentry\Monolog\LogsHandler;
-use Sentry\State\HubInterface;
 
 final class SentryHandler extends WhatFailureGroupHandler
 {
-    public function __construct(HubInterface $hub)
+    public function __construct()
     {
         parent::__construct([
-            new ExceptionToSentryIssueHandler(hub: $hub, level: Level::Error),
+            new ExceptionToSentryIssueHandler(Level::Error),
             new LogsHandler(Level::Info),
         ]);
     }

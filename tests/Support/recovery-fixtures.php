@@ -43,8 +43,9 @@ foreach (
     }
     $snapshot['private/' . $file] = $hash;
 }
+$encoded = json_encode(value: $snapshot, flags: JSON_THROW_ON_ERROR);
 if ('--snapshot' === ($argv[1] ?? '')) {
-    echo json_encode(value: $snapshot, flags: JSON_THROW_ON_ERROR);
+    echo $encoded;
 } else {
     /**
      * The isolated recovery runner selects a local snapshot; stream wrappers are not accepted.
@@ -56,10 +57,7 @@ if ('--snapshot' === ($argv[1] ?? '')) {
      */
     $snapshotPath = realpath($argv[2] ?? '');
     $expected = false === $snapshotPath ? false : file_get_contents($snapshotPath);
-    if (
-        false === $expected
-        || json_decode(json: $expected, associative: true, flags: JSON_THROW_ON_ERROR) !== $snapshot
-    ) {
+    if (false === $expected || !hash_equals(known_string: $encoded, user_string: $expected)) {
         throw new RuntimeException('Database rows, migration history, keys, or private files changed on restore.');
     }
     echo "Restored table contents, migration history, credentials, keys, and private configuration exactly.\n";
