@@ -17,6 +17,7 @@ final class Pagination
     }
 
     /** @template T
+     *
      * @param list<T> $items
      *
      * @return Page<T>

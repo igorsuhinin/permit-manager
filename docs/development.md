@@ -321,8 +321,8 @@ Make targets. Most quality commands execute in the running PHP container.
 | `make psalm` | Psalm level `1`, PHP 8.6 type and security analysis, without a baseline |
 | `make architecture` | Enforce layer dependencies and require assigned project classes |
 | `make lint-templates`               | Twig syntax for shared and active private templates                    |
-| `make cs-check`                     | PHP-CS-Fixer dry run and PHP_CodeSniffer rules |
-| `make cs-fix`                       | Apply PHPCBF and PHP-CS-Fixer automatic fixes |
+| `make cs-check`                     | DressCode checks, PHPUnit conventions and PHP_CodeSniffer rules |
+| `make cs-fix`                       | Apply PHPCBF and DressCode automatic fixes |
 | `make phpcs` | Run PHP_CodeSniffer alone |
 | `make phpcbf` | Apply PHP_CodeSniffer automatic fixes alone |
 | `make rector`                       | Preview configured PHP upgrade refactorings                            |
@@ -332,33 +332,38 @@ Make targets. Most quality commands execute in the running PHP container.
 | `make infection`                    | Domain/application mutation testing                                    |
 | `make check` | Standard checks with coverage; excludes MySQL tests, workflow linting, mutation testing, and fixes |
 
-The locked PHP-CS-Fixer supports PHP syntax through 8.5. Its launcher in
-`bin/php-cs-fixer.sh` uses a separate PHP 8.5 CLI in the development image.
-The server, Composer, PHP_CodeSniffer, static analysis, and tests run on PHP 8.6.
-Keep the source compatible with the Composer minimum of 8.5.
+[DressCode](https://dresscode.run/en/from-php-cs-fixer) runs on the development
+image's PHP 8.6 CLI and reads the PHP 8.5 syntax minimum from Composer.
+`dresscode.neon` uses the Symfony preset with PER-style compact empty bodies,
+strict comparisons, strict types, sorted imports and unused-import checks.
+Named arguments remain available for built-in functions. Risky fixes are opt-in.
+DressCode warnings fail the quality check.
 
-PHP-CS-Fixer applies PER-CS 3.0 and Symfony formatting, strict comparisons and
-assertions, sorted imports, and unused-import checks. Its PHPUnit method-call
-rule explicitly targets the newest supported PHPUnit API: invocation matchers
-such as `once()`, `never()`, and `exactly()` use `$this->`, while static assertions,
-constraints, and stub factories use `self::`. PHP_CodeSniffer uses
+`bin/check-phpunit-style.php` checks strict equality assertions and static
+PHPUnit calls against the installed PHPUnit version. Invocation matchers
+such as `once()` and `never()` use `$this->`. Static assertions, constraints and
+stub factories use `self::`. These findings require manual edits. PHP_CodeSniffer uses
 `phpcs.xml.dist` to check PSR-12, a 120-character error limit, strict types, short
 arrays, interface naming, stray empty statements, merge markers, and forbidden
 debug calls (`var_dump`, `print_r`, `dump`, `dd`). Warnings and errors fail the
 check. Sniffer exceptions align PSR-12 with PER's compact empty bodies and the
 project's alphabetically sorted imports without blank lines between import kinds.
 
-Both tools check `src/`, `tests/` (including fixtures/support PHP), `config/`,
-`translations/`, `migrations/`, `bootstrap/`, `bin/`, `public/index.php`, `rector.php`,
-and `.php-cs-fixer.dist.php`. Dependencies, caches, and private deployment files
+DressCode and PHP_CodeSniffer check `src/`, `tests/` (including fixtures/support PHP), `config/`,
+`translations/`, `migrations/`, `bootstrap/`, `bin/`, `public/index.php`
+and `rector.php`. Dependencies, caches, and private deployment files
 are outside the maintained style scope. `.editorconfig` provides matching UTF-8,
 LF, four-space indentation, and 120-column guidance to supporting editors.
 
-`make cs-check` runs both tools and is included in `make check`. `make cs-fix`
-runs PHPCBF before PHP-CS-Fixer. Reflow long expressions, strings, comments, and
+`make cs-check` runs all three checks and is included in `make check`. `make cs-fix`
+runs PHPCBF before DressCode. Reflow long expressions, strings, comments, and
 SQL manually when the automatic fixers cannot split them safely; line-length
-violations remain errors. `single_line_throw` is disabled so the formatter does
-not collapse a deliberately wrapped exception back into an overlong line.
+violations remain errors.
+
+For [agent feedback](https://dresscode.run/en/ai-agents) on one edited file, run
+`docker compose exec -T php vendor/bin/dresscode check -f agent --skip-excluded src/Example.php`
+with the actual file path. Use `fix` in place of `check` to apply safe changes.
+No editor hook or global installation is needed.
 
 Use named arguments for calls (including functions and constructors) with more
 than three parameters or repeated scalar parameter types (`string`, `int`,

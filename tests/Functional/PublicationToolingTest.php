@@ -85,7 +85,7 @@ final class PublicationToolingTest extends TestCase
         self::assertIsString($script);
         $this->file(path: 'bin/build-source-review.sh', contents: $script);
         $paths = [
-            'LICENSE', 'docs/publication.md', 'composer.json', 'composer.lock', 'psalm.xml',
+            'LICENSE', 'docs/publication.md', 'composer.json', 'composer.lock', 'psalm.xml', 'dresscode.neon',
         ];
         foreach ($paths as $path) {
             $this->file(path: $path, contents: 'public fixture');
@@ -125,6 +125,7 @@ final class PublicationToolingTest extends TestCase
         self::assertSame(0, $status);
         self::assertStringContainsString('./src/public.php', $listing);
         self::assertStringContainsString('./psalm.xml', $listing);
+        self::assertStringContainsString('./dresscode.neon', $listing);
         foreach ($excluded as $path) {
             self::assertStringNotContainsString('./' . $path, $listing);
         }

@@ -18,6 +18,5 @@
         <directory name="bin"/>
         <file name="public/index.php"/>
         <file name="rector.php"/>
-        <file name=".php-cs-fixer.dist.php"/>
     </projectFiles>
 </psalm>

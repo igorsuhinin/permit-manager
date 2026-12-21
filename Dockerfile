@@ -13,14 +13,6 @@ COPY docker/php.ini /usr/local/etc/php/conf.d/development.ini
 
 WORKDIR /var/www/html
 
-# PHP CS Fixer currently supports syntax through PHP 8.5. Keep its CLI isolated.
-FROM php:8.5-cli-trixie@sha256:50449b46baf90d8009a86cfd34d166d89c9a1b04cb44450f9e736dd9bde541bb AS style
-RUN docker-php-ext-install pdo_mysql \
-    && mkdir -p /opt/style/conf.d \
-    && cp /usr/local/bin/php /opt/style/php \
-    && cp "$(php-config --extension-dir)/pdo_mysql.so" /opt/style/pdo_mysql.so \
-    && echo 'extension=/opt/style/pdo_mysql.so' > /opt/style/conf.d/pdo_mysql.ini
-
 FROM runtime AS development
 
 # PHP 8.6 images no longer ship PECL. Pin the PHP 8.6-compatible extension sources.
@@ -41,6 +33,3 @@ RUN set -eu; \
 COPY --from=composer:2@sha256:ca11f643d7791ebdd90a34fc20caf11380d434007ae539a9ea75cd9212e13dca /usr/bin/composer /usr/local/bin/composer
 COPY docker/pcov.ini /usr/local/etc/php/conf.d/pcov.ini
 COPY docker/xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
-
-COPY --from=style /opt/style /opt/style
-RUN PHP_INI_SCAN_DIR=/opt/style/conf.d /opt/style/php -r 'exit(extension_loaded("pdo_mysql") ? 0 : 1);'

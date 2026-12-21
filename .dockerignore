@@ -10,7 +10,6 @@ vendor
 .psalm.cache
 .rector.cache
 .infection.cache
-.php-cs-fixer.cache
 
 protected/logs
 protected/cache

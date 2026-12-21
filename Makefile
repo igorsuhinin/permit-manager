@@ -100,7 +100,7 @@ secrets-history: ## Scan locally reachable Git history without fetching or uploa
 lint-shell: ## Check deployment shell scripts using ShellCheck
 	docker run --rm --entrypoint shellcheck -v "$(CURDIR)/bin:/scripts:ro" \
 		$(CI_TOOLS_IMAGE) /scripts/build-release.sh /scripts/test-release.sh /scripts/test-recovery.sh \
-		/scripts/test-browser.sh /scripts/check-ci-results.sh /scripts/build-source-review.sh /scripts/php-cs-fixer.sh
+		/scripts/test-browser.sh /scripts/check-ci-results.sh /scripts/build-source-review.sh
 
 .PHONY: test-browser demo browser-report demo-capture browser-lock browser-format
 
@@ -157,7 +157,7 @@ psalm: ## Run Psalm at its strictest level (optional ARGS)
 cs-check: ## Check PHP formatting, modern style rules, and the 120-character limit
 	$(MAKE) composer ARGS='cs-check'
 
-cs-fix: ## Apply PHP_CodeSniffer and PHP-CS-Fixer automatic fixes
+cs-fix: ## Apply PHP_CodeSniffer and DressCode automatic fixes
 	$(MAKE) composer ARGS='cs-fix'
 
 phpcs: ## Run PHP_CodeSniffer (PSR-12, strict PHP, and line length)

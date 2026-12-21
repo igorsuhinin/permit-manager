@@ -42,6 +42,7 @@ $fixtures = json_decode(
 );
 
 /** @param array<string, string> $form
+ *
  * @return array{body: string, ms: float}
  */
 $request = static function (string $path, array $form = []) use ($session): array {

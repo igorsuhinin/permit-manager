@@ -12,7 +12,7 @@ cat > "$review_work/files"
 # Export current source without Git metadata or private state.
 while IFS= read -r -d '' source_path; do
     case "$source_path" in
-        .dockerignore|.editorconfig|.env.example|.gitattributes|.gitignore|.htaccess|.php-cs-fixer.dist.php|\
+        .dockerignore|.editorconfig|.env.example|.gitattributes|.gitignore|.htaccess|dresscode.neon|\
         Dockerfile|LICENSE|Makefile|README.md|assets.lock.json|\
         compose.yaml|compose.browser.yaml|compose.demo.yaml|compose.release.yaml|compose.test.yaml|\
         composer.json|composer.lock|deptrac.yaml|infection.json5|phpcs.xml.dist|phpstan.neon|\

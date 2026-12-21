@@ -16,7 +16,8 @@ reviewed replacements before publishing those assets as freely reusable.
 
 `composer.lock` records the package versions, sources, and declared licenses.
 The reviewed lock contains 45 runtime packages under MIT, BSD-2-Clause, or
-BSD-3-Clause terms; the 110 development packages also include Apache-2.0, ISC and OSL-3.0 terms.
+BSD-3-Clause terms; the 105 development packages also list Apache-2.0, ISC, OSL-3.0 and alternative
+GPL-2.0-only or GPL-3.0-only terms for the Nette packages.
 All 45 installed runtime packages have upstream license files. Keep those files
 and their copyright notices when redistributing installed dependencies. Inspect
 installed declarations with `make composer ARGS='licenses --format=json'`;
