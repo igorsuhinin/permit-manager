@@ -93,6 +93,11 @@ Keep dynamic placeholders such as `%id%`, `%apartment%`, `%term%`, and `%vehicle
 where required. Missing entries use shared defaults. Values render as escaped
 text, not HTML or Twig.
 
+Only trusted deployment settings should select PHP configuration files.
+Use local paths without `..` segments, backslashes, control characters, or stream
+wrappers for `PUBLIC_UI_CONFIG`, `INITIAL_SETTINGS_CONFIG` and `INITIAL_BLACKLIST_CONFIG`.
+The same restrictions apply to `CHECK_HISTORY_LOCK_FILE`, which must be absolute.
+
 `PUBLIC_UI_CONFIG` selects another PHP file; relative paths start at the project
 root and absolute paths are supported. A missing default `protected/public-ui.php`
 is allowed. An explicitly configured missing file causes an error.

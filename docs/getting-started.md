@@ -6,7 +6,7 @@
 
 Install Docker with Compose v2 and GNU Make. PHP and Composer run inside the
 container; no host PHP installation or frontend build is required. The development
-stack uses Apache with URL rewriting, PHP 8.5, Composer 2, and MySQL 8.4.
+stack uses Apache with URL rewriting, PHP 8.6, Composer 2, and MySQL 8.4.
 
 Run all commands from the project root.
 

@@ -3,7 +3,7 @@
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
        errorLevel="1"
-       phpVersion="8.5"
+       phpVersion="8.6"
        cacheDirectory=".psalm.cache"
        findUnusedCode="false"
        findUnusedPsalmSuppress="true"
@@ -18,6 +18,5 @@
         <directory name="bin"/>
         <file name="public/index.php"/>
         <file name="rector.php"/>
-        <file name=".php-cs-fixer.dist.php"/>
     </projectFiles>
 </psalm>

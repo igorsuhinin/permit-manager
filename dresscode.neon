@@ -1,0 +1,46 @@
+use: symfony
+
+paths:
+    - bin
+    - bootstrap
+    - config
+    - migrations
+    - public/index.php
+    - rector.php
+    - src
+    - tests
+    - translations
+
+file:
+    strictTypes:
+        declaration: required
+
+braces:
+    emptyBody:
+        class: collapsed
+        function: collapsed
+        closure: collapsed
+        propertyHook: collapsed
+        anonymousClass: collapsed
+
+spacing:
+    concatenation: '$a . $b'
+    arrowFunction: 'fn($x) => $x'
+
+blankLines:
+    betweenImports: keep
+    betweenImportKinds: keep
+
+imports:
+    order:
+        kinds: keep
+    unused: forbidden
+
+expressions:
+    comparison:
+        loose: forbidden
+
+# Preserve the project's explicit argument names for built-in PHP functions.
+qualification:
+    function:
+        optimized: keep

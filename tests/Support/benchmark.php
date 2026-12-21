@@ -42,6 +42,7 @@ $fixtures = json_decode(
 );
 
 /** @param array<string, string> $form
+ *
  * @return array{body: string, ms: float}
  */
 $request = static function (string $path, array $form = []) use ($session): array {
@@ -91,11 +92,11 @@ $scenarios = [
 ];
 foreach (['legacy' => '1001', 'hmac' => '1002'] as $name => $id) {
     $fingerprint = $connection->fetchOne('SELECT fingerprint FROM permits WHERE permit_id = ?', [$id]);
-    if (!is_string($fingerprint)) {
-        throw new RuntimeException('The benchmark reprint fixture is missing.');
+    if (!is_string($fingerprint) || 1 !== preg_match(pattern: '/\A[a-f0-9]{64}\z/', subject: $fingerprint)) {
+        throw new RuntimeException('Invalid benchmark reprint fingerprint.');
     }
     $scenarios['reprint_' . $name] = static fn(): array => $request(
-        '/admin/permits/' . $fingerprint . '/reprint',
+        '/admin/permits/' . rawurlencode($fingerprint) . '/reprint',
         ['csrf' => $session->csrfToken],
     );
 }
